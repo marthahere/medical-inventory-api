@@ -39,3 +39,7 @@ def make_user(client):
         token = client.post("/auth/login", json=creds).json()["access_token"]
         return {"Authorization": "Bearer " + token}
     return make
+
+@pytest.fixture
+def session_factory():
+    return TestSession

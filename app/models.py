@@ -1,6 +1,6 @@
 from datetime import datetime
 from sqlalchemy import (
-    String, DateTime, ForeignKey, UniqueConstraint, CheckConstraint, Index, func,
+    String, Text, DateTime, ForeignKey, UniqueConstraint, CheckConstraint, Index, func,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 from app.db import Base
@@ -53,3 +53,29 @@ class StockMovement(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+class ImportJob(Base):
+    __tablename__ = "import_jobs"
+    __table_args__ = (
+        # a typo in a status would make a job invisible to the worker forever
+        CheckConstraint(
+            "status in ('queued', 'running', 'done', 'failed')",
+            name="ck_import_jobs_status",
+        ),
+        # the worker looks for queued and expired jobs on every poll
+        Index("ix_import_jobs_status", "status"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    status: Mapped[str] = mapped_column(String(20), default="queued")
+    csv_text: Mapped[str] = mapped_column(Text)
+    rows_total: Mapped[int]
+    attempts: Mapped[int] = mapped_column(default=0)
+    # while a worker has the job nobody else touches it until this time passes
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
