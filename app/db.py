@@ -2,8 +2,14 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
 from app.config import settings
 
-# render gives out postgres:// urls but sqlalchemy wants the driver name in there
-url = settings.database_url.replace("postgres://", "postgresql+psycopg://", 1)
+# render's urls start with postgres:// or postgresql:// and sqlalchemy
+# wants the psycopg driver named in there
+url = settings.database_url
+for prefix in ("postgres://", "postgresql://"):
+    if url.startswith(prefix):
+        url = "postgresql+psycopg://" + url[len(prefix):]
+        break
+
 engine = create_engine(url, pool_pre_ping=True)
 SessionLocal = sessionmaker(bind=engine, autoflush=False)
 
