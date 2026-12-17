@@ -2,6 +2,7 @@ import threading
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
+from fastapi.responses import RedirectResponse
 from app import models  # noqa: F401  (has to be imported or the tables never get created)
 from app.db import Base, engine
 from app.errors import AppError, app_error_handler, validation_error_handler
@@ -31,3 +32,8 @@ app.include_router(imports_router)
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+# the root url has nothing on it so this sends people to the docs
+@app.get("/", include_in_schema=False)
+def home():
+    return RedirectResponse("/docs")
